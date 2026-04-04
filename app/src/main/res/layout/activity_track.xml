@@ -43,6 +43,7 @@
             android:paddingEnd="@dimen/medium_margin"
             android:paddingBottom="@dimen/normal_margin"
             android:text="00:00"
+            android:visibility="invisible"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/activity_track_progressbar" />
 
@@ -67,6 +68,7 @@
             android:layout_height="wrap_content"
             android:scaleType="fitEnd"
             android:src="@drawable/ic_playback_speed_vector"
+            android:visibility="invisible"
             app:layout_constraintBottom_toBottomOf="@+id/activity_track_speed"
             app:layout_constraintEnd_toStartOf="@+id/activity_track_speed"
             app:layout_constraintHorizontal_chainStyle="packed"
@@ -80,6 +82,7 @@
             android:gravity="start"
             android:paddingTop="@dimen/normal_margin"
             android:paddingBottom="@dimen/normal_margin"
+            android:visibility="invisible"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toEndOf="@+id/activity_track_speed_icon"
             app:layout_constraintTop_toBottomOf="@+id/activity_track_progressbar"
@@ -92,6 +95,7 @@
             android:layout_height="@dimen/bottom_bar_height"
             android:layout_marginStart="@dimen/activity_margin"
             android:background="?attr/selectableItemBackgroundBorderless"
+            android:visibility="invisible"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/activity_track_progressbar" />
@@ -107,6 +111,7 @@
             android:paddingEnd="@dimen/normal_margin"
             android:paddingBottom="@dimen/normal_margin"
             android:text="00:00"
+            android:visibility="invisible"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/activity_track_progressbar" />
 
@@ -141,6 +146,7 @@
             android:textSize="@dimen/actionbar_text_size"
             app:layout_constraintBottom_toTopOf="@+id/activity_track_toggle_shuffle"
             app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintHorizontal_bias="1.0"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/activity_track_title"
             tools:text="Track artist" />
@@ -153,6 +159,7 @@
             android:contentDescription="@string/enable_shuffle"
             android:padding="@dimen/tiny_margin"
             android:src="@drawable/ic_shuffle_vector"
+            android:visibility="invisible"
             app:layout_constraintBottom_toTopOf="@+id/next_track_holder"
             app:layout_constraintEnd_toStartOf="@+id/activity_track_previous"
             app:layout_constraintStart_toStartOf="parent"
@@ -185,7 +192,8 @@
             app:layout_constraintTop_toBottomOf="@+id/activity_track_artist"
             app:lottie_autoPlay="false"
             app:lottie_loop="false"
-            app:lottie_rawRes="@raw/playpause" />
+            app:lottie_rawRes="@raw/playpause"
+            app:srcCompat="@drawable/play_arrow_filled" />
 
         <ImageView
             android:id="@+id/activity_track_next"
@@ -211,7 +219,8 @@
             app:layout_constraintBottom_toTopOf="@+id/next_track_holder"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toEndOf="@+id/activity_track_next"
-            app:layout_constraintTop_toBottomOf="@+id/activity_track_artist" />
+            app:layout_constraintTop_toBottomOf="@+id/activity_track_artist"
+            app:srcCompat="@drawable/ic_mf_repeat" />
 
         <RelativeLayout
             android:id="@+id/next_track_holder"
