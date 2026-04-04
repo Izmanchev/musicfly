@@ -153,8 +153,8 @@ dependencies {
     implementation(libs.m3u.parser)
     implementation(libs.autofittextview)
     implementation(libs.jaudiotagger)
-    implementation("com.github.skydoves:cloudy:0.1.2")
-    implementation ("com.github.Dimezis:BlurView:version-2.0.0")
+    implementation("com.github.skydoves:cloudy:0.5.0")
+    implementation("com.github.Dimezis:BlurView:version-3.2.0")
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     implementation(libs.bundles.room)

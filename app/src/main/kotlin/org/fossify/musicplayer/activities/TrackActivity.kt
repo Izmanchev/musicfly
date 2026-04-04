@@ -95,6 +95,7 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
         setupButtons()
         setupFlingListener()
 
+
         binding.apply {
             activityTrackToolbar.setNavigationOnClickListener { finish() }
             nextTrackHolder.background = getProperBackgroundColor().toDrawable()
@@ -209,7 +210,7 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
             return
         }
 
-        binding.nextTrackHolder.beVisible()
+        binding.nextTrackHolder.beGone()
         val artist =
             if (track.artist.trim().isNotEmpty() && track.artist != MediaStore.UNKNOWN_STRING) {
                 " • ${track.artist}"
