@@ -37,6 +37,9 @@ android {
         versionName = project.property("VERSION_NAME").toString()
         versionCode = project.property("VERSION_CODE").toString().toInt()
         vectorDrawables.useSupportLibrary = true
+
+        renderscriptTargetApi = 33
+        renderscriptSupportModeEnabled = true
         ksp {
             arg("room.schemaLocation", "$projectDir/schemas")
         }
@@ -155,9 +158,11 @@ dependencies {
     implementation(libs.jaudiotagger)
     implementation("com.github.skydoves:cloudy:0.5.0")
     implementation("com.github.Dimezis:BlurView:version-3.2.0")
+    implementation("com.github.Dimezis:BlurView:Tag")
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     implementation(libs.bundles.room)
     ksp(libs.androidx.room.compiler)
     detektPlugins(libs.compose.detekt)
 }
+

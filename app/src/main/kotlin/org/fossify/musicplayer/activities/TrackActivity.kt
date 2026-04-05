@@ -1,5 +1,9 @@
 package org.fossify.musicplayer.activities
 
+import android.view.ViewGroup
+import eightbitlab.com.blurview.BlurTarget
+import eightbitlab.com.blurview.RenderScriptBlur
+import eightbitlab.com.blurview.BlurView
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.drawable.BitmapDrawable
@@ -68,6 +72,7 @@ import java.text.DecimalFormat
 import kotlin.math.min
 import kotlin.time.Duration.Companion.milliseconds
 
+
 class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
     companion object {
         private const val SWIPE_DOWN_THRESHOLD = 100
@@ -96,6 +101,7 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
         setupFlingListener()
 
 
+
         binding.apply {
             activityTrackToolbar.setNavigationOnClickListener { finish() }
             nextTrackHolder.background = getProperBackgroundColor().toDrawable()
@@ -117,7 +123,9 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
             )
             updatePlayerState()
         }
+
     }
+
 
     override fun onResume() {
         super.onResume()
@@ -535,4 +543,5 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
     private fun rotateIndex(total: Int, index: Int): Int {
         return (index % total + total) % total
     }
+
 }
