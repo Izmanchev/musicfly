@@ -91,6 +91,7 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
 
     private val binding by viewBinding(ActivityTrackBinding::inflate)
 
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
@@ -99,6 +100,7 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
             resources.getColoredDrawableWithColor(R.drawable.ic_headset, getProperTextColor())
         setupButtons()
         setupFlingListener()
+
 
 
 
