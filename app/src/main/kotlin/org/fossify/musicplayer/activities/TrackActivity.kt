@@ -1,9 +1,7 @@
 package org.fossify.musicplayer.activities
 
-import android.view.ViewGroup
-import eightbitlab.com.blurview.BlurTarget
-import eightbitlab.com.blurview.RenderScriptBlur
 import eightbitlab.com.blurview.BlurView
+import eightbitlab.com.blurview.BlurTarget
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.drawable.BitmapDrawable
@@ -95,6 +93,7 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
+        //setupBlurViews()
         setupEdgeToEdge(padBottomSystem = listOf(binding.nextTrackHolder))
         nextTrackPlaceholder =
             resources.getColoredDrawableWithColor(R.drawable.ic_headset, getProperTextColor())
@@ -141,6 +140,18 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
     override fun onPause() {
         super.onPause()
         cancelProgressUpdate()
+    }
+
+    private fun setupBlurViews() {
+        val blurTarget = findViewById<BlurTarget>(R.id.blurTarget)
+
+        val blurViewAlbum = findViewById<BlurView>(R.id.blurViewalbum)
+        blurViewAlbum.setupWith(blurTarget)
+            .setBlurRadius(8f)
+
+        val blurViewButton = findViewById<BlurView>(R.id.blurViewbutton)
+        blurViewButton.setupWith(blurTarget)
+            .setBlurRadius(8f)
     }
 
     override fun onStop() {
