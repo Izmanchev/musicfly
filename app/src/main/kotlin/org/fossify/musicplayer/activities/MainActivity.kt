@@ -6,6 +6,16 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.media.AudioManager
 import android.net.Uri
+import org.fossify.musicplayer.models.Track
+
+import org.fossify.musicplayer.helpers.RecentTrack
+import org.fossify.musicplayer.helpers.TRACK          // константа для Intent
+
+import android.view.View
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import com.airbnb.lottie.LottieAnimationView
 import android.os.Bundle
 import android.widget.Toast
 import androidx.viewpager.widget.ViewPager
@@ -36,6 +46,7 @@ import org.greenrobot.eventbus.ThreadMode
 import java.io.FileOutputStream
 
 class MainActivity : SimpleMusicActivity() {
+    private lateinit var recentTracksManager: RecentTracksManager
     private val PICK_IMPORT_SOURCE_INTENT = 1
 
     private var bus: EventBus? = null
@@ -45,10 +56,23 @@ class MainActivity : SimpleMusicActivity() {
     override var isSearchBarEnabled = true
 
     private val binding by viewBinding(ActivityMainBinding::inflate)
+    //новое
+    private var currentlyPlayingTrackId: Long = -1L
+    private var isPlayerPlaying: Boolean = false
+    private var todayTrack1Id: Long = -1L
+    private var todayTrack2Id: Long = -1L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(binding.root)
+        //норм меню
+        //setContentView(binding.root)
+        //переделанное меню(внизу)
+        setContentView(R.layout.main_menumf)
+        recentTracksManager = RecentTracksManager(this)
+// Вызываем обновление нашего GridLayout
+        updateRecentTracksUI()
+        updateTodayTracksUI()
+
         appLaunched(BuildConfig.APPLICATION_ID)
         setupOptionsMenu()
         refreshMenuItems()
@@ -77,6 +101,7 @@ class MainActivity : SimpleMusicActivity() {
         checkWhatsNewDialog()
         checkAppOnSDCard()
     }
+
 
     override fun onResume() {
         super.onResume()
@@ -523,6 +548,7 @@ class MainActivity : SimpleMusicActivity() {
         refreshAllFragments()
     }
 
+
     private fun launchEqualizer() {
         hideKeyboard()
         startActivity(Intent(applicationContext, EqualizerActivity::class.java))
@@ -567,4 +593,217 @@ class MainActivity : SimpleMusicActivity() {
             }
         }
     }
+    private fun updateRecentTracksUI() {
+        val tracks = recentTracksManager.getRecentTracks()
+
+        val itemIds   = arrayOf(R.id.recentItem1, R.id.recentItem2, R.id.recentItem3, R.id.recentItem4, R.id.recentItem5, R.id.recentItem6)
+        val titleIds  = arrayOf(R.id.recentTitle1, R.id.recentTitle2, R.id.recentTitle3, R.id.recentTitle4, R.id.recentTitle5, R.id.recentTitle6)
+        val artistIds = arrayOf(R.id.recentArtist1, R.id.recentArtist2, R.id.recentArtist3, R.id.recentArtist4, R.id.recentArtist5, R.id.recentArtist6)
+        val imageIds  = arrayOf(R.id.recentImage1, R.id.recentImage2, R.id.recentImage3, R.id.recentImage4, R.id.recentImage5, R.id.recentImage6)
+        val lottieIds = arrayOf(R.id.lottiePlay1, R.id.lottiePlay2, R.id.lottiePlay3, R.id.lottiePlay4, R.id.lottiePlay5, R.id.lottiePlay6)
+
+        for (i in 0 until 6) {
+            val layout = findViewById<LinearLayout>(itemIds[i]) ?: continue
+            val title  = findViewById<TextView>(titleIds[i])   ?: continue
+            val artist = findViewById<TextView>(artistIds[i])  ?: continue
+            val image  = findViewById<ImageView>(imageIds[i])  ?: continue
+            val lottie = findViewById<LottieAnimationView>(lottieIds[i]) ?: continue
+
+            if (i < tracks.size) {
+                val track = tracks[i]
+                layout.visibility = View.VISIBLE
+                title.text  = track.title
+                artist.text = track.artist
+
+                // Загрузка обложки через Glide
+                com.bumptech.glide.Glide.with(this)
+                    .load(track.coverUri)
+                    .placeholder(R.drawable.ic_headset)
+                    .error(R.drawable.ic_headset)
+                    .into(image)
+
+                // Сбрасываем анимацию lottie перед установкой состояния
+                lottie.cancelAnimation()
+                lottie.progress = 0f
+
+                layout.setOnClickListener {
+                    recentTracksManager.addTrack(track)
+                    // Ищем полный объект Track по id для воспроизведения
+                    ensureBackgroundThread {
+                        val allTracks = audioHelper.getAllTracks()
+                        val fullTrack = allTracks.firstOrNull { it.mediaStoreId == track.id }
+                        runOnUiThread {
+                            if (fullTrack != null) {
+                                playTrack(fullTrack)
+                            }
+                            updateRecentTracksUI()
+                        }
+                    }
+                }
+            } else {
+                layout.visibility = View.INVISIBLE
+                // Сбрасываем анимацию у скрытых карточек
+                lottie.cancelAnimation()
+                lottie.progress = 0f
+            }
+        }
+    }
+    private fun updateTodayTracksUI() {
+        // Получаем все треки из MediaStore через audioHelper
+        ensureBackgroundThread {
+            val allTracks = audioHelper.getAllTracks() // список всех Track в приложении
+
+            if (allTracks.isEmpty()) return@ensureBackgroundThread
+
+            // Берём два случайных, не повторяющихся трека
+            val shuffled = allTracks.shuffled()
+            val track1 = shuffled.getOrNull(0)
+            val track2 = shuffled.getOrNull(1)
+
+            runOnUiThread {
+                if (track1 != null) bindTodayItem(
+                    itemId   = R.id.todayItem1,
+                    titleId  = R.id.todayTitle1,
+                    artistId = R.id.todayArtist1,
+                    imageId  = R.id.todayImage1,
+                    lottieId = R.id.lottiePlaytoday1,
+                    track    = track1,
+                    trackSlot = 1          // ← добавь это
+                )
+                if (track2 != null) bindTodayItem(
+                    itemId   = R.id.todayItem2,
+                    titleId  = R.id.todayTitle2,
+                    artistId = R.id.todayArtist2,
+                    imageId  = R.id.todayImage2,
+                    lottieId = R.id.lottiePlaytoday2,
+                    track    = track2,
+                    trackSlot = 2          // ← добавь это
+                )
+            }
+        }
+    }
+
+    private fun bindTodayItem(
+        itemId: Int,
+        titleId: Int,
+        artistId: Int,
+        imageId: Int,
+        lottieId: Int,
+        track: Track,
+        trackSlot: Int  // 1 или 2 — какой слот "сегодня"
+    ) {
+        val layout = findViewById<LinearLayout>(itemId) ?: return
+        val title  = findViewById<TextView>(titleId)    ?: return
+        val artist = findViewById<TextView>(artistId)   ?: return
+        val image  = findViewById<ImageView>(imageId)   ?: return
+        val lottie = findViewById<LottieAnimationView>(lottieId) ?: return
+
+        // Сохраняем id трека в нужную переменную
+        if (trackSlot == 1) todayTrack1Id = track.mediaStoreId
+        else todayTrack2Id = track.mediaStoreId
+
+        title.text  = track.title
+        artist.text = track.artist
+
+        // Изначально lottie скрыт — покажем только если этот трек играет
+        lottie.visibility = View.INVISIBLE
+
+        com.bumptech.glide.Glide.with(this)
+            .load(track.coverArt)
+            .placeholder(R.drawable.ic_headset)
+            .error(R.drawable.ic_headset)
+            .into(image)
+
+        val clickListener = View.OnClickListener {
+            recentTracksManager.addTrack(
+                RecentTrack(
+                    id       = track.mediaStoreId,
+                    title    = track.title,
+                    artist   = track.artist,
+                    coverUri = track.coverArt ?: ""
+                )
+            )
+            updateRecentTracksUI()
+            playTrack(track)
+        }
+
+        layout.setOnClickListener(clickListener)
+        lottie.setOnClickListener(clickListener)
+    }
+    private fun refreshLottieStates() {
+        // --- Сетка "Недавнее" ---
+        val recentTracks = recentTracksManager.getRecentTracks()
+        val recentLottieIds = arrayOf(
+            R.id.lottiePlay1, R.id.lottiePlay2, R.id.lottiePlay3,
+            R.id.lottiePlay4, R.id.lottiePlay5, R.id.lottiePlay6
+        )
+        for (i in recentLottieIds.indices) {
+            val lottie = findViewById<LottieAnimationView>(recentLottieIds[i]) ?: continue
+            val track  = recentTracks.getOrNull(i)
+
+            if (track != null && track.id == currentlyPlayingTrackId) {
+                // Это текущий трек
+                lottie.visibility = View.VISIBLE
+                if (isPlayerPlaying) {
+                    // Показываем анимацию "идёт воспроизведение"
+                    lottie.playAnimation()
+                } else {
+                    // Показываем стоп-кадр "пауза"
+                    lottie.cancelAnimation()
+                    lottie.progress = 0.5f
+                }
+            } else {
+                // Не текущий трек — скрываем lottie
+                lottie.cancelAnimation()
+                lottie.progress = 0f
+                lottie.visibility = View.INVISIBLE
+            }
+        }
+
+        // --- Сетка "Послушайте сегодня" ---
+        val todayLottieIds = arrayOf(R.id.lottiePlaytoday1, R.id.lottiePlaytoday2)
+        val todayTrackIds  = arrayOf(todayTrack1Id, todayTrack2Id) // добавим эти переменные ниже
+
+        for (i in todayLottieIds.indices) {
+            val lottie = findViewById<LottieAnimationView>(todayLottieIds[i]) ?: continue
+            if (todayTrackIds[i] == currentlyPlayingTrackId) {
+                lottie.visibility = View.VISIBLE
+                if (isPlayerPlaying) {
+                    lottie.playAnimation()
+                } else {
+                    lottie.cancelAnimation()
+                    lottie.progress = 0.5f
+                }
+            } else {
+                lottie.cancelAnimation()
+                lottie.progress = 0f
+                lottie.visibility = View.INVISIBLE
+            }
+        }
+    }
+    override fun onIsPlayingChanged(isPlaying: Boolean) {
+        super.onIsPlayingChanged(isPlaying)
+        isPlayerPlaying = isPlaying
+        refreshLottieStates()
+    }
+
+    override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
+        super.onMediaItemTransition(mediaItem, reason)
+        // Получаем mediaStoreId из mediaItem
+        val id = mediaItem?.mediaId?.toLongOrNull() ?: -1L
+        currentlyPlayingTrackId = id
+        refreshLottieStates()
+    }
+    private fun playTrack(track: Track) {
+        currentlyPlayingTrackId = track.mediaStoreId
+        isPlayerPlaying = true
+        refreshLottieStates()
+
+        // Запускаем TrackActivity — она сама передаст трек плееру
+        Intent(this, TrackActivity::class.java).apply {
+            putExtra(TRACK, track)
+            startActivity(this)
+        }
+    }
+
 }

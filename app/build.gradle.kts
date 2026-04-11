@@ -159,6 +159,7 @@ dependencies {
     implementation("com.github.skydoves:cloudy:0.5.0")
     implementation("com.github.Dimezis:BlurView:version-3.2.0")
     implementation("com.github.Dimezis:BlurView:Tag")
+    implementation("androidx.gridlayout:gridlayout:1.1.0")
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     implementation(libs.bundles.room)

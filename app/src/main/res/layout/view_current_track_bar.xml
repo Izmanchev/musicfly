@@ -5,8 +5,9 @@
     android:id="@+id/current_track_bar"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@drawable/bg_glass"
     android:layout_alignParentBottom="true"
-    android:visibility="gone"
+    android:visibility="visible"
     tools:visibility="visible">
 
     <ImageView
@@ -29,6 +30,7 @@
         android:id="@+id/current_track_label"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:fontFamily="@font/poppins"
         android:layout_alignTop="@+id/current_track_image"
         android:layout_alignBottom="@+id/current_track_image"
         android:layout_toStartOf="@+id/current_track_play_pause"
