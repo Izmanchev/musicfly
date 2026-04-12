@@ -9,6 +9,14 @@ import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+
+import org.fossify.commons.helpers.ensureBackgroundThread
+import org.fossify.musicplayer.helpers.RecentTracksManager
+import org.fossify.musicplayer.helpers.RecentTrack
+import org.fossify.musicplayer.extensions.audioHelper
+import org.greenrobot.eventbus.EventBus
+import org.fossify.musicplayer.models.Events
+
 import android.provider.MediaStore
 import android.util.Size
 import android.view.GestureDetector
@@ -83,6 +91,9 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
 
     private val handler = Handler(Looper.getMainLooper())
 
+    //удали если не работ
+    private lateinit var recentTracksManager: RecentTracksManager
+
     private val scope = CoroutineScope(Dispatchers.Default)
     private var seekJob: Job? = null
     private var seekCount = 0
@@ -92,6 +103,7 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        recentTracksManager = org.fossify.musicplayer.helpers.RecentTracksManager(this)
         setContentView(binding.root)
         //setupBlurViews()
         setupEdgeToEdge(padBottomSystem = listOf(binding.nextTrackHolder))
@@ -454,6 +466,26 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
         } else {
             binding.activityTrackProgressbar.progress = 0
             updateTrackInfo()
+
+            // Сохраняем трек в "Недавнее" при каждом переключении
+            val mediaStoreId = mediaItem.mediaId.toLongOrNull() ?: return
+            ensureBackgroundThread {
+                // Получаем полный объект Track из базы по mediaStoreId
+                val track = audioHelper.getAllTracks()
+                    .firstOrNull { it.mediaStoreId == mediaStoreId }
+
+                if (track != null) {
+                    recentTracksManager.addTrack(
+                        org.fossify.musicplayer.helpers.RecentTrack(
+                            id       = track.mediaStoreId,
+                            title    = track.title,
+                            artist   = track.artist,
+                            coverUri = track.coverArt
+                        )
+                    )
+                    EventBus.getDefault().post(Events.RefreshRecentTracks())
+                }
+            }
         }
     }
 

@@ -86,7 +86,13 @@ class MainActivity : SimpleMusicActivity() {
         )
         storeStateVariables()
         setupTabs()
-        setupCurrentTrackBar(binding.currentTrackBar.root)
+        //setupCurrentTrackBar(binding.currentTrackBar.root)
+        //внизу новое. если не раб то удал
+        val trackBar = findViewById<org.fossify.musicplayer.views.CurrentTrackBar>(R.id.current_track_bar_main)
+        if (trackBar != null) {
+            setupCurrentTrackBar(trackBar)
+        }
+        //конец
 
         handlePermission(getPermissionToRequest()) {
             if (it) {
@@ -547,6 +553,10 @@ class MainActivity : SimpleMusicActivity() {
     fun shouldRefreshFragments(event: Events.RefreshFragments) {
         refreshAllFragments()
     }
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    fun refreshRecentTracks(event: Events.RefreshRecentTracks) {
+        updateRecentTracksUI()
+    }
 
 
     private fun launchEqualizer() {
@@ -799,10 +809,22 @@ class MainActivity : SimpleMusicActivity() {
         isPlayerPlaying = true
         refreshLottieStates()
 
-        // Запускаем TrackActivity — она сама передаст трек плееру
-        Intent(this, TrackActivity::class.java).apply {
-            putExtra(TRACK, track)
-            startActivity(this)
+        // Получаем полную очередь треков и запускаем нужный
+        ensureBackgroundThread {
+            val allTracks = audioHelper.getAllTracks()
+            // Ищем индекс нужного трека в общем списке
+            val startIndex = allTracks.indexOfFirst { it.mediaStoreId == track.mediaStoreId }
+                .takeIf { it >= 0 } ?: 0
+
+            runOnUiThread {
+                // prepareAndPlay сам откроет TrackActivity и запустит воспроизведение с начала
+                prepareAndPlay(
+                    tracks = allTracks,
+                    startIndex = startIndex,
+                    startPositionMs = 0L,
+                    startActivity = true
+                )
+            }
         }
     }
 

@@ -27,7 +27,7 @@ class CurrentTrackBar(context: Context, attributeSet: AttributeSet) : RelativeLa
     }
 
     fun updateColors() {
-        background = context.getProperBackgroundColor().toDrawable()
+        //background = context.getProperBackgroundColor().toDrawable()
         binding.currentTrackLabel.setTextColor(context.getProperTextColor())
     }
 

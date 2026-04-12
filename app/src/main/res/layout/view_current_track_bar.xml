@@ -7,7 +7,7 @@
     android:layout_height="wrap_content"
     android:background="@drawable/bg_glass"
     android:layout_alignParentBottom="true"
-    android:visibility="visible"
+    android:visibility="gone"
     tools:visibility="visible">
 
     <ImageView
