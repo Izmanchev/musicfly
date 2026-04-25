@@ -93,7 +93,8 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
 
     //удали если не работ
     private lateinit var recentTracksManager: RecentTracksManager
-
+    private var rainbowVisualizer: android.media.audiofx.Visualizer? = null
+    private var rainbowView: android.widget.ImageView? = null
     private val scope = CoroutineScope(Dispatchers.Default)
     private var seekJob: Job? = null
     private var seekCount = 0
@@ -105,6 +106,8 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
         super.onCreate(savedInstanceState)
         recentTracksManager = org.fossify.musicplayer.helpers.RecentTracksManager(this)
         setContentView(binding.root)
+
+        rainbowView = findViewById(R.id.rainbow_background)
         //setupBlurViews()
         setupEdgeToEdge(padBottomSystem = listOf(binding.nextTrackHolder))
         nextTrackPlaceholder =
@@ -147,11 +150,17 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
         binding.activityTrackArtist.setTextColor(getProperTextColor())
         updatePlayerState()
         updateTrackInfo()
+        tryAttachVisualizer()
     }
 
     override fun onPause() {
         super.onPause()
         cancelProgressUpdate()
+        try {
+            rainbowVisualizer?.enabled = false
+            rainbowVisualizer?.release()
+        } catch (e: Exception) {}
+        rainbowVisualizer = null
     }
 
     private fun setupBlurViews() {
@@ -181,6 +190,11 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
                 }
             }
         }
+        try {
+            rainbowVisualizer?.enabled = false
+            rainbowVisualizer?.release()
+        } catch (e: Exception) {}
+        rainbowVisualizer = null
     }
 
     private fun setupTrackInfo(item: MediaItem?) {
@@ -589,4 +603,84 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
         return (index % total + total) % total
     }
 
+    private fun attachRainbowVisualizer(audioSessionId: Int) {
+        try {
+            rainbowVisualizer?.enabled = false
+            rainbowVisualizer?.release()
+        } catch (e: Exception) {}
+
+        try {
+            rainbowVisualizer = android.media.audiofx.Visualizer(audioSessionId).apply {
+                captureSize = android.media.audiofx.Visualizer.getCaptureSizeRange()[1]
+
+                setDataCaptureListener(object : android.media.audiofx.Visualizer.OnDataCaptureListener {
+                    override fun onWaveFormDataCapture(
+                        v: android.media.audiofx.Visualizer,
+                        waveform: ByteArray,
+                        samplingRate: Int
+                    ) {}
+
+                    override fun onFftDataCapture(
+                        v: android.media.audiofx.Visualizer,
+                        fft: ByteArray,
+                        samplingRate: Int
+                    ) {
+                        // Считаем среднюю амплитуду из FFT
+                        var sum = 0f
+                        for (i in 1 until minOf(fft.size, 64)) {
+                            sum += Math.abs(fft[i].toInt()).toFloat()
+                        }
+                        val amplitude = (sum / 63f / 128f).coerceIn(0f, 1f)
+
+                        runOnUiThread {
+                            animateRainbow(amplitude)
+                        }
+                    }
+                }, android.media.audiofx.Visualizer.getMaxCaptureRate() / 2, false, true)
+
+                enabled = true
+            }
+        } catch (e: Exception) {
+            // Если Visualizer недоступен — тихо игнорируем
+        }
+    }
+
+    private fun animateRainbow(amplitude: Float) {
+        val view = rainbowView ?: return
+
+        // amplitude: 0f = тишина, 1f = максимум
+        // scaleX: от 1.0 (тишина) до 2.5 (максимум) — растягиваем по горизонтали влево
+        val targetScaleX = 1f + amplitude * 1.5f
+
+        // translationX: сдвигаем влево пропорционально растяжению
+        // чтобы правый край оставался у правого края экрана
+        val targetTranslationX = -(view.width * (targetScaleX - 1f))
+
+        view.animate()
+            .scaleX(targetScaleX)
+            .translationX(targetTranslationX)
+            .setDuration(80)        // быстрая реакция
+            .setInterpolator(android.view.animation.DecelerateInterpolator())
+            .start()
+    }
+    private fun tryAttachVisualizer() {
+        withPlayer {
+            val sessionId = audioSessionId
+            if (sessionId != 0) {
+                runOnUiThread {
+                    attachRainbowVisualizer(sessionId)
+                }
+            } else {
+                // Плеер ещё не готов — пробуем через 300мс
+                handler.postDelayed({
+                    withPlayer {
+                        val sid = audioSessionId
+                        if (sid != 0) {
+                            runOnUiThread { attachRainbowVisualizer(sid) }
+                        }
+                    }
+                }, 300)
+            }
+        }
+    }
 }
